@@ -54,7 +54,13 @@ Para cumplir con los requisitos técnicos del sistema y las restricciones de dis
 - **LED RGB Indicador de Etapa (Pmod JC8–JC10):** Indica **Cian** durante la Etapa 1 (despulpado), **Naranja** (mezcla PWM) si se activa la Etapa 2 (pesado), y **alternancia cada $0.5\text{ s}$** cuando ambas etapas operan simultáneamente.
 - **Pulsadores con Antirrebote Hardware ($50\text{ ms}$):** Paro de Etapa 1 (`JD7`), Paro General de emergencia (`JD8`) y activación de Etapa 2 (`JE8`).
 
-![Periféricos de entrada y salida](archivos-maquinad/perf.png)
+### Evidencia del Montaje Mecánico y Electrónico
+
+* **Sistema mecánico y actuación (`perif.png`):** Tambor despulpador horizontal acoplado al motorreductor DC y disco ranurado/magnético para realimentación de velocidad.
+![Montaje mecánico del tambor y motorreductor](archivos-maquinad/perif.png)
+
+* **Interfaz electrónica de control (`Periféricos.jpeg`):** Visualización en tiempo real en display TM1637 de 4 dígitos (`0240` RPM), puente H L298N, pulsadores antirrebote, LED RGB de etapa y semáforo de diagnóstico.
+![Periféricos electrónicos en protoboard](archivos-maquinad/Periféricos.jpeg)
 
 ---
 
