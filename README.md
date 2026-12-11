@@ -57,10 +57,10 @@ Para cumplir con los requisitos técnicos del sistema y las restricciones de dis
 ### Evidencia del Montaje Mecánico y Electrónico
 
 * **Sistema mecánico y actuación (`perif.png`):** Tambor despulpador horizontal acoplado al motorreductor DC y disco ranurado/magnético para realimentación de velocidad.
-![Montaje mecánico del tambor y motorreductor](archivos-maquinad/perif.png)
+![Montaje mecánico del tambor y motorreductor](perif.png)
 
 * **Interfaz electrónica de control (`Periféricos.jpeg`):** Visualización en tiempo real en display TM1637 de 4 dígitos (`0240` RPM), puente H L298N, pulsadores antirrebote, LED RGB de etapa y semáforo de diagnóstico.
-![Periféricos electrónicos en protoboard](archivos-maquinad/Periféricos.jpeg)
+![Periféricos electrónicos en protoboard](Periféricos.jpeg)
 
 ---
 
@@ -105,11 +105,11 @@ De acuerdo con el reporte de post-implementación en Vivado 2025.1 para el chip 
 | **BRAM** (Block RAM) | 2 | 60 | **3.33 %** | Bloques de memoria interna del sistema |
 | **IO** (Pines físicos) | 23 | 100 | **23.00 %** | Mapeo hacia sensores (HC-SR04, Hall), L298N, TM1637 y LEDs |
 
-![Reporte de utilización de recursos en Vivado](archivos-maquinad/porcentajesuso.png)
+![Reporte de utilización de recursos en Vivado](porcentajesuso.png)
 
 En la distribución física sobre la oblea (*Floorplan*), se observa el bloque duro del procesador ARM (en naranja) acoplado a las celdas lógicas configurables de la PL (en cian), sin violaciones de temporización:
 
-![Distribución física en la oblea FPGA](archivos-maquinad/UtilizacionFPGA.png)
+![Distribución física en la oblea FPGA](UtilizacionFPGA.png)
 
 ---
 
