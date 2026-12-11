@@ -126,6 +126,8 @@ En la distribución física sobre la oblea (*Floorplan*), se observa el bloque d
 ![Distribución física en la oblea FPGA](UtilizacionFPGA.png)
 ### Repositorio de Archivos Fuente e Implementación
 
+### Repositorio de Archivos Fuente e Implementación
+
 Para facilitar la revisión y reproducción del diseño en Vivado y Vitis, los archivos del proyecto se encuentran disponibles directamente en este repositorio:
 
 | Archivo | Categoría | Descripción Técnica |
@@ -134,6 +136,7 @@ Para facilitar la revisión y reproducción del diseño en Vivado y Vitis, los a
 | [`main.c`](main.c) | Código Fuente (PS) | Aplicación en C (Vitis) para muestreo Nyquist, registro en RAM y consola UART. |
 | [`pines_maq.xdc`](pines_maq.xdc) | Implementación | Archivo de restricciones físicas y asignación de pines Pmod (JC, JD, JE) y reloj. |
 | [`logica_1_wrapper.xsa`](logica_1_wrapper.xsa) | Implementación | Plataforma de hardware exportada desde Vivado para la integración con Vitis. |
+| [`controlador_PID.c`](controlador_PID.c) | Extensión (PS) | Prototipo de control Proporcional (P) en lazo cerrado para regulación de RPM desde el ARM. |e exportada desde Vivado para la integración con Vitis. |
 ---
 
 ## 4. Casos de prueba y resultados
