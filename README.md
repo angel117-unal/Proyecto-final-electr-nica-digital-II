@@ -1,86 +1,118 @@
-# Proyecto Final -Aplicación de principios electrónicos al procesamiento de café
+# Proyecto Final - Aplicación de principios electrónicos al procesamiento de café
 
-* **Integrante:** Ángel Alirio Rivera Amortegui
-* 2026-2
+- **Integrante:** Ángel Alirio Rivera Amortegui
+- **Asignatura:** Electrónica Digital II — Laboratorio 2026-2
+- **Plataforma:** Digilent Zybo Z7 (SoC Zynq-7000)
+- **Video de funcionamiento:** [Enlace al video de demostración](AQUÍ_PEGA_TU_ENLACE_DE_YOUTUBE_O_DRIVE)
 
 ---
 
 ## Índice
-- [Planteamiento del problema y objetivos]
-- [Planteamiento del problema y objetivos]
-- [Diseño e implementación técnica]
-- [Sustentación técnica]
-- [Documentación y repositorio]
-- [Conclusiones]
+- [1. Planteamiento del problema y objetivos](#1-planteamiento-del-problema-y-objetivos)
+- [2. Periféricos e implementación hardware-software](#2-periféricos-e-implementación-hardware-software)
+- [3. Arquitectura del sistema (PL + PS)](#3-arquitectura-del-sistema-pl--ps)
+- [4. Casos de prueba y resultados](#4-casos-de-prueba-y-resultados)
+- [5. Limitaciones y conclusiones](#5-limitaciones-y-conclusiones)
 
 ---
 
 ## 1. Planteamiento del problema y objetivos
 
 ### Planteamiento del problema
-El funcionamiento de las máquinas despulpadoras de café de cilindro horizontal apenas ha variado desde la década de 1910, dependiendo de un proceso manual y empírico. Esta falta de control técnico impacta de manera directa a los pequeños y medianos productores, quienes enfrentan altos costos operativos por la necesidad de contratar mano de obra externa ("jornal"), sumado a un uso ineficiente y no sostenible del recurso hídrico durante la etapa de lavado del grano.
+El funcionamiento de las máquinas despulpadoras de café de cilindro horizontal apenas ha variado desde la década de 1910, dependiendo de una operación manual y empírica. Esta falta de automatización impacta directamente a los pequeños y medianos productores, quienes enfrentan altos costos operativos por mano de obra constante, sumado a un uso ineficiente del recurso hídrico durante el beneficio del grano.
 
-A nivel técnico, la operación manual genera un esfuerzo físico extremo que expone a la máquina a constantes atascos mecánicos e interrupciones en su línea de procesamiento. La ausencia de un sistema de monitoreo en tiempo real impide predecir o detectar estas fallas de forma precisa, anulando cualquier posibilidad de realizar un mantenimiento preventivo según las condiciones reales de trabajo.
-
-Como consecuencia directa de estas deficiencias técnicas y de eficiencia, la calidad final de la almendra se ve gravemente comprometida. Las paradas imprevistas exponen el grano a tiempos de fermentación no controlados, provocando daños irreversibles que alteran el aroma y el sabor del café. Esta falta de tecnificación impide a los productores estandarizar sus procesos bajo los exigentes estándares de calidad del mercado.
-
+A nivel técnico, la operación manual sin supervisión expone a la máquina a atascos mecánicos e interrupciones en la línea de procesamiento. La ausencia de un monitoreo en tiempo real impide detectar fallas de giro de forma oportuna, comprometiendo la calidad final de la almendra por tiempos de fermentación no controlados que alteran el aroma y el sabor del café.
 
 ### Objetivo General
 Diseñar e implementar un sistema de control digital para la automatización de la primera etapa del despulpado de café.
 
-### Objetivos específicos
-*Desarrollar el sistema de control para el accionamiento automático del tambor despulpador a partir de la detección de café..
-* Monitorear la operación del tambor mediante el uso del encoder para evaluar su velocidad.
-* Establecer un sistema de detección de fallas y atascos, utilizando señales del sensor y del encoder, con indicación mediante LEDs.
-* Desarrollar la microarquitectura en FPGA para el control automatizado de la primera etapa del despulpado.
+### Objetivos Específicos
+- Desarrollar el sistema de control para el accionamiento automático del tambor despulpador a partir de la detección de café.
+- Monitorear la operación del tambor mediante el uso de sensores de efecto Hall (encoder magnético) para evaluar su velocidad en RPM.
+- Establecer un sistema de detección de fallas y atascos, utilizando señales del sensor ultrasónico y de los sensores Hall, con indicación visual mediante LEDs.
+- Desarrollar la microarquitectura en FPGA (PL) integrada con el procesador ARM (PS) para el control automatizado y telemetría de la primera etapa del despulpado.
 
-### Periféricos de Entrada y Salida
+---
 
-Para cumplir con los objetivos del sistema automatizado, se definieron los siguientes periféricos de hardware interconectados con la FPGA:
+## 2. Periféricos e implementación hardware-software
 
-#### Periféricos de entrada
-* **Sensor Ultrasonido (HC-SR04):** Encargado de la detección de café en la etapa inicial.
-* **Encoder:** Encargado de medir la velocidad de rotación del tambor despulpador.
+Para cumplir con los requisitos técnicos del sistema y las restricciones de diseño, los dispositivos físicos conectados a la tarjeta **Zybo Z7** se dividen en periféricos principales de entrada/salida y elementos auxiliares de diagnóstico:
 
-#### Periféricos de salida
-* **Señal PWM:** Modulación por ancho de pulsos dedicada al control del driver de potencia (L298N).
-* **Motorreductores:** Actuadores mecánicos responsables del movimiento físico del tambor.
-* **LED VERDE:** Indicador visual de que tanto el sensor ultrasónico como el tambor despulpador operan.
-* **LED AMARILLO:** Indicador visual de que solo el sensor ultrasónico ó el tambor despulpador opera.
-* **LED ROJO:** Indicador visual de que ni sensor ultrasónico ni tambor despulpador operan, es el estado inicial del sistema
+### Periféricos de Entrada (Principales)
+1. **Sensor Ultrasónico (`HC-SR04` — Pmod JC1/JC2):** Ubicado en la tolva de alimentación para detectar la presencia y caída de café mediante medición de tiempo de eco (umbral de activación $\le 15\text{ cm}$).
+2. **Sensores de Efecto Hall M1 y M2 (`hall_m1_0`, `hall_m2_0` — Pmod JE3/JE4):** Acoplados mecánicamente con imanes en el eje de los tambores para detectar el movimiento real y calcular las revoluciones por minuto (RPM).
+
+### Periféricos de Salida (Principales)
+1. **Driver Puente H (`L298N`) y Motorreductores DC (Pmod JD1–JD4, JD9–JD10):** Accionan los motores A y B en sentidos opuestos mediante dos señales **PWM sincronizadas a $1\text{ kHz}$ con ciclo de trabajo del $60\%$**.
+2. **Display 7 Segmentos de 4 Dígitos (`TM1637` — Pmod JE1/JE2):** Visualiza en tiempo real la velocidad del tambor despulpador en RPM (`0000` a `9999`) mediante comunicación serial síncrona de 2 hilos (`CLK` y `DIO`).
+
+### Elementos Auxiliares (Diagnóstico y Control Manual)
+- **Semáforo LED de Estado (Pmod JC3, JC4, JC7):**
+  - **LED Rojo:** Estado inicial o de reposo (`~hay_cafe && ~motores_girando`).
+  - **LED Amarillo:** Alerta de fallo o atasco (`hay_cafe ^ motores_girando`), indica que hay café en la tolva pero el tambor no gira, o viceversa.
+  - **LED Verde:** Operación nominal (`hay_cafe && motores_girando`), confirma presencia de grano y giro simultáneo del tambor.
+- **LED RGB Indicador de Etapa (Pmod JC8–JC10):** Indica **Cian** durante la Etapa 1 (despulpado), **Naranja** (mezcla PWM) si se activa la Etapa 2 (pesado), y **alternancia cada $0.5\text{ s}$** cuando ambas etapas operan simultáneamente.
+- **Pulsadores con Antirrebote Hardware ($50\text{ ms}$):** Paro de Etapa 1 (`JD7`), Paro General de emergencia (`JD8`) y activación de Etapa 2 (`JE8`).
 
 ![Periféricos de entrada y salida](archivos-maquinad/perf.png)
 
-### Alcance de este Proyecto
+---
 
-El sistema desarrollado contempla la automatización y monitoreo de la primera etapa del despulpado de café mediante la implementación de:
+## 3. Arquitectura del sistema (PL + PS)
 
-1. **sensor ultrasónico **HC-SR04** (Entrada):** Se implementa un sensor ultrasónico **HC-SR04** ubicado estratégicamente en la tolva (parte superior de la máquina) con el fin de detectar en tiempo real el movimiento y la caída del flujo de café.
-2. **Control de actuación del PWM (Procesamiento y Salida):** Al recibir la señal de presencia de grano desde el sensor, la microarquitectura de la FPGA genera las señales de modulación por ancho de pulsos (**PWM**) dirigidas al puente H (driver L298N) para accionar los motorreductores y dar inicio al movimiento del tambor despulpador.
-3. **Monitoreo de Velocidad con un sensor Hall (Feedback):** Una vez el sistema entra en régimen de operación normal, se emplea un **sensor de efecto Hall** en conjunto con un imán acoplado mecánicamente al eje (configurando el sistema de encoder). Este arreglo mide la velocidad de rotación de los tambores.
-4. **Visualización de RPM con un **7 segmentos de 3 dígitos**. :** Los datos capturados por el sensor Hall son procesados internamente para calcular las revoluciones por minuto (**RPM**), las cuales se despliegan dinámicamente al usuario a través de un visualizador de **7 segmentos de 3 dígitos**.
-5. **Máquina de Estados e Indicadores LED:** El comportamiento global de la etapa se gestiona mediante una máquina de estados finitos, cuyos cambios se visualizan a través de tres LEDs de diagnóstico:
-   * **LED ROJO:** Indica el estado inicial o de reposo del sistema; señala que ni el sensor ultrasónico ni el tambor despulpador están operando.
-   * **LED AMARILLO:** Indica un estado de transición o alerta, donde únicamente el sensor ultrasónico *ó* el tambor despulpador se encuentran operando de forma aislada.
-   * **LED VERDE:** Indica el estado de funcionamiento nominal y óptimo; confirma que tanto el sensor ultrasónico como el tambor despulpador operan simultáneamente en régimen síncrono.
+El sistema aprovecha la arquitectura heterogénea del **SoC Zynq-7000** combinando hardware determinista en tiempo real (**PL**) con supervisión y registro de datos en software (**PS**):
 
-## 3. Arquitectura del sistema
+### A. Lógica Programable (PL — Verilog en Vivado a $125\text{ MHz}$)
+El módulo `test_hc` ejecuta de forma paralela cinco subsistemas críticos:
+1. **Acondicionamiento de pulsadores:** Sincronizadores de doble flip-flop y filtros antirrebote de $50\text{ ms}$ ($6,250,000\text{ ciclos}$) con lógica *toggle*.
+2. **Controlador HC-SR04:** Genera pulsos `TRIG` de $10\text{ }\mu\text{s}$ ($1,250\text{ ciclos}$) cada $60\text{ ms}$ y convierte el ancho del pulso `ECHO` a centímetros mediante división entera (`contador_echo / 7250`).
+3. **Generador PWM ($1\text{ kHz}$):** Al validar `hay_cafe` sin paros activos, entrega un ciclo útil del $60\%$ ($75,000 / 125,000\text{ ciclos}$) hacia los canales ENA y ENB del L298N.
+4. **Watchdog de Atascos y Tacómetro:** Filtra las señales de ambos sensores Hall ($2\text{ ms}$). Cada flanco magnético recarga un temporizador *Watchdog* de $0.4\text{ s}$ ($50,000,000\text{ ciclos}$); si el tambor se traba, el contador llega a cero y dispara la alerta en el LED Amarillo. Paralelamente, cuenta pulsos de `M1` en ventanas de $1\text{ s}$ para obtener `rpm_actual`.
+5. **Controlador Serial TM1637:** Máquina de estados finitos (`tm_step` `0` a `16`) que envía los comandos `0x40` (auto-incremento), `0xC0` (dirección + 4 dígitos BCD) y `0x8F` (brillo máximo).
 
-El sistema fue implementado sobre la tarjeta de desarrollo **Zybo-Z7**, utilizando tanto la lógica programable (**PL**)  como la lógica sencuencial (**PS**) del SoC Zynq-7000. Para el diseño en hardware se realizó en **Vivado** mediante un diagrama de bloques interconectados que procesan las señales en tiempo real, y para el diseño de sofware se realizó en **vitis** mediante programación en c usando el ARM.
+### B. Procesador ARM Cortex-A9 (PS — C en Vitis)
+El procesador ARM se comunica con la FPGA mediante el bloque IP **`AXI GPIO`** en modo dual:
+- **Canal 1 (Entrada 32 bits — `ps_estado_out`):** El PS lee la telemetría empaquetada desde la PL cada $200\text{ ms}$ ($F_s = 5\text{ Hz}$), cumpliendo el criterio de Nyquist ($F_s > 2 \cdot F_{\max}$) para el llenado de la tolva sin *aliasing*.
 
-1.**sensor ultrasónico** **HC-SR04**: Detecta caída de café
-2. **Control de estados** : LEDs Verde / Amarillo / Rojo
-3. **Señal PWM al L298N**:  Motorreductores del Tambor
-4. **Sensor de Efecto Hall + Imán**: Mide giros del motor
-5. **Display 7 Segmentos de 3 Dígitos**: Envía RPM calculadas
+| Rango de Bits | Señal en Verilog | Descripción |
+| :--- | :--- | :--- |
+| `Bits [13:0]` | `rpm_actual` | Velocidad del tambor en RPM (0 – 9999) |
+| `Bits [27:14]` | `distancia_cm` | Distancia medida por el HC-SR04 en cm |
+| `Bit 28` | `hay_cafe` | `1` si distancia $\le 15\text{ cm}$ y sin paros |
+| `Bit 29` | `motores_girando` | `1` si los sensores Hall detectan movimiento activo |
+| `Bit 30` | `detener_etapa1` | `1` si hay paro local, general o remoto activo |
+| `Bit 31` | `etapa2_activa` | `1` si la Etapa 2 (pesado) está habilitada |
 
-A continuación se presenta el diagrama de flujo detallado que describe la secuencia de control, la máquina de estados con los indicadores LED y la lectura de los periféricos del sistema implementado:
+- **Canal 2 (Salida 1 bit — `ps_paro_in`):** Permite detener de emergencia la Etapa 1 directamente desde la consola serial UART.
+- **Gestión en Memoria RAM y Consola UART:** Almacena hasta $500$ muestras (`RegistroDespulpado`) con marca de tiempo, distancia, RPM y tiempo acumulado en operación nominal (LED Verde), habilitando los comandos interactivos `[H]` (Reporte histórico), `[N]` (Gráfica de muestreo Nyquist), `[P]` (Paro remoto) y `[C]` (Reinicio de registros).
 
 ![Diagrama de flujo del sistema](archivos-maquinad/diagramaf.png)
 
-El diagrama muestra cómo la FPGA gestiona el sistema mediante un ciclo de muestreo síncrono en la lógica programable (PL). Inicialmente, el estado de energía es reflejado de forma independiente por el **LED Azul**, mientras la lógica de control evalúa el pin del pulsador de emergencia para inhabilitar las salidas en caso de activación. En operación normal, el módulo del **sensor ultrasónico HC-SR04** mide el tiempo de eco en la tolva; ante la ausencia de grano, el sistema permanece en reposo indexando el **LED Rojo**. Al detectar la caída de café, la FPGA conmuta su máquina de estados y genera la **señal PWM** hacia el driver **L298N**, activando los **motorreductores del tambor**. El **control de estados** visual se determina dinámicamente: se activa el **LED Amarillo** si solo opera un periférico (ultrasónico o tambor de forma aislada), o el **LED Verde** al consolidarse la operación nominal simultánea. Finalmente, el bloque de captura procesa los pulsos del **sensor de efecto Hall e imán** en el eje, calcula la frecuencia de rotación para convertirla a RPM y actualiza los pines del **display de 7 segmentos de 3 dígitos** antes de reiniciar el ciclo.
+---
 
-------
+## 4. Casos de prueba y resultados
+
+Durante las pruebas experimentales sobre la Zybo Z7 se verificaron los siguientes escenarios operativos:
+
+| Caso de Prueba | Condición Física | Respuesta en PL (Hardware) | Respuesta en PS (Terminal Vitis) |
+| :--- | :--- | :--- | :--- |
+| **1. Reposo inicial** | Tolva vacía ($> 15\text{ cm}$), motor detenido | PWM en `0%`, display en `0000`, **LED Rojo** encendido. | Estado `ESPERA`, `T_Verde` detenido. |
+| **2. Despulpado normal** | Ingreso de café ($\le 15\text{ cm}$) y giro libre del eje | PWM al `60%`, lectura de RPM en TM1637, **LED Verde** y **RGB Cian**. | Estado `VERDE(E1)`, incremento de `T_Verde` y cálculo de RPM promedio. |
+| **3. Detección de atasco** | Café presente ($\le 15\text{ cm}$) pero rotor bloqueado manualmente | A los $0.4\text{ s}$ expira el *Watchdog* (`motores_girando = 0`), **LED Amarillo** encendido. | Alerta visual por caída de RPM a `0` con `hay_cafe = 1`. |
+| **4. Paro remoto UART** | Presión de tecla `[P]` en la terminal serial | `ps_paro_in = 1` corta inmediatamente el PWM y reinicia medición. | Mensaje `PARO REMOTO DESDE PS: ACTIVADO`, estado `PARO`. |
+
+---
+
+## 5. Limitaciones y conclusiones
+
+### Limitaciones identificadas
+1. **Resolución de velocidad a bajas RPM:** Al calcular las RPM contando pulsos de `M1` durante una ventana fija de $1\text{ s}$ y multiplicar por $60$, la resolución mínima es de $60\text{ RPM}$. Para velocidades muy bajas sería conveniente implementar medición de período entre flancos.
+2. **Cálculo de RPM basado en un solo eje:** Aunque ambos sensores Hall (`M1` y `M2`) validan el giro para el sistema anti-atascos, el tacómetro numérico toma como referencia únicamente el sensor `M1`.
+3. **Simulación de Etapa 2:** La etapa de pesado se modela mediante conmutación por pulsador e indicación RGB, quedando preparada la interfaz de telemetría para integrar una celda de carga en futuras versiones.
+
+### Conclusiones
+- La división de tareas entre la **PL (Verilog)** y el **PS (ARM Cortex-A9)** permitió garantizar tiempos de respuesta deterministas para la generación de PWM y la detección de atascos ($0.4\text{ s}$), delegando al software el almacenamiento histórico en RAM y la interfaz de usuario sin comprometer el control en tiempo real.
+- La integración de sensores de presencia (`HC-SR04`) y realimentación de giro (`Hall`) elimina la operación a ciegas de las despulpadoras tradicionales, reduciendo el riesgo de daño mecánico y mejorando la trazabilidad del proceso de beneficio del café.
 ## 4. Detalles técnicos de implementación
 
 ### Señales principales del sistema (Puertos de los Módulos en Vivado)
