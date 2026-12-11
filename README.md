@@ -2,8 +2,8 @@
 
 - **Integrante:** Ángel Alirio Rivera Amortegui
 - **Asignatura:** Electrónica Digital II — Laboratorio 2026-2
-- **Plataforma:** Digilent Zybo Z7 (SoC Zynq-7000)
-- **Video de funcionamiento:** [Enlace al video de demostración](AQUÍ_PEGA_TU_ENLACE_DE_YOUTUBE_O_DRIVE)
+- **Plataforma:** Digilent Zybo Z7 (SoC Zynq-7000 — `xc7z010clg400-1`)
+- **Video de funcionamiento:** [Ver demostración completa del sistema (PL + PS)](AQUÍ_PEGA_EL_ENLACE_DE_TU_VIDEO)
 
 ---
 
@@ -48,9 +48,9 @@ Para cumplir con los requisitos técnicos del sistema y las restricciones de dis
 
 ### Elementos Auxiliares (Diagnóstico y Control Manual)
 - **Semáforo LED de Estado (Pmod JC3, JC4, JC7):**
-  - **LED Rojo:** Estado inicial o de reposo (`~hay_cafe && ~motores_girando`).
-  - **LED Amarillo:** Alerta de fallo o atasco (`hay_cafe ^ motores_girando`), indica que hay café en la tolva pero el tambor no gira, o viceversa.
-  - **LED Verde:** Operación nominal (`hay_cafe && motores_girando`), confirma presencia de grano y giro simultáneo del tambor.
+  - **LED Rojo (`red_led_0`):** Estado inicial o de reposo (`~hay_cafe && ~motores_girando`).
+  - **LED Amarillo (`yellow_led_0`):** Alerta de fallo o atasco (`hay_cafe ^ motores_girando`), indica que hay café en la tolva pero el tambor no gira, o viceversa.
+  - **LED Verde (`green_led_0`):** Operación nominal (`hay_cafe && motores_girando`), confirma presencia de grano y giro simultáneo del tambor.
 - **LED RGB Indicador de Etapa (Pmod JC8–JC10):** Indica **Cian** durante la Etapa 1 (despulpado), **Naranja** (mezcla PWM) si se activa la Etapa 2 (pesado), y **alternancia cada $0.5\text{ s}$** cuando ambas etapas operan simultáneamente.
 - **Pulsadores con Antirrebote Hardware ($50\text{ ms}$):** Paro de Etapa 1 (`JD7`), Paro General de emergencia (`JD8`) y activación de Etapa 2 (`JE8`).
 
@@ -63,7 +63,7 @@ Para cumplir con los requisitos técnicos del sistema y las restricciones de dis
 El sistema aprovecha la arquitectura heterogénea del **SoC Zynq-7000** combinando hardware determinista en tiempo real (**PL**) con supervisión y registro de datos en software (**PS**):
 
 ### A. Lógica Programable (PL — Verilog en Vivado a $125\text{ MHz}$)
-El módulo `test_hc` ejecuta de forma paralela cinco subsistemas críticos:
+El módulo `test_hc` opera sincronizado con el reloj maestro de cristal de **$125\text{ MHz}$** (`Pin K17`) y un reset síncrono general (`rst_0`), ejecutando en paralelo cinco subsistemas críticos:
 1. **Acondicionamiento de pulsadores:** Sincronizadores de doble flip-flop y filtros antirrebote de $50\text{ ms}$ ($6,250,000\text{ ciclos}$) con lógica *toggle*.
 2. **Controlador HC-SR04:** Genera pulsos `TRIG` de $10\text{ }\mu\text{s}$ ($1,250\text{ ciclos}$) cada $60\text{ ms}$ y convierte el ancho del pulso `ECHO` a centímetros mediante división entera (`contador_echo / 7250`).
 3. **Generador PWM ($1\text{ kHz}$):** Al validar `hay_cafe` sin paros activos, entrega un ciclo útil del $60\%$ ($75,000 / 125,000\text{ ciclos}$) hacia los canales ENA y ENB del L298N.
@@ -86,11 +86,30 @@ El procesador ARM se comunica con la FPGA mediante el bloque IP **`AXI GPIO`** e
 - **Canal 2 (Salida 1 bit — `ps_paro_in`):** Permite detener de emergencia la Etapa 1 directamente desde la consola serial UART.
 - **Gestión en Memoria RAM y Consola UART:** Almacena hasta $500$ muestras (`RegistroDespulpado`) con marca de tiempo, distancia, RPM y tiempo acumulado en operación nominal (LED Verde), habilitando los comandos interactivos `[H]` (Reporte histórico), `[N]` (Gráfica de muestreo Nyquist), `[P]` (Paro remoto) y `[C]` (Reinicio de registros).
 
+![Diagrama de flujo del sistema](archivos-maquinad/diagramaf.png)
+
+### C. Utilización de Recursos en Hardware (Vivado)
+De acuerdo con el reporte de post-implementación en Vivado 2025.1 para el chip Zynq-7000 (`xc7z010clg400-1`), el sistema completo —integrando el módulo `test_hc`, el bloque `ZYNQ7 Processing System` y la interconexión `AXI GPIO`— presenta un consumo eficiente de recursos lógicos y finaliza con generación exitosa del bitstream (`write_bitstream Complete`):
+
+| Recurso | Utilizados | Disponibles | Porcentaje de Uso | Función en el Diseño |
+| :--- | :---: | :---: | :---: | :--- |
+| **LUT** (Look-Up Tables) | 2,016 | 17,600 | **11.45 %** | Lógica combinacional de control, divisores y bus AXI4-Lite |
+| **LUTRAM** | 72 | 6,000 | **1.20 %** | Memoria distribuida auxiliar de interconexión |
+| **FF** (Flip-Flops) | 2,278 | 35,200 | **6.47 %** | Registros síncronos, contadores PWM, Watchdog y FSM TM1637 |
+| **BRAM** (Block RAM) | 2 | 60 | **3.33 %** | Bloques de memoria interna del sistema |
+| **IO** (Pines físicos) | 23 | 100 | **23.00 %** | Mapeo hacia sensores (HC-SR04, Hall), L298N, TM1637 y LEDs |
+
+![Reporte de utilización de recursos en Vivado](archivos-maquinad/porcentajesuso.png)
+
+En la distribución física sobre la oblea (*Floorplan*), se observa el bloque duro del procesador ARM (en naranja) acoplado a las celdas lógicas configurables de la PL (en cian), sin violaciones de temporización:
+
+![Distribución física en la oblea FPGA](archivos-maquinad/UtilizacionFPGA.png)
+
 ---
 
 ## 4. Casos de prueba y resultados
 
-Durante las pruebas experimentales sobre la Zybo Z7 se verificaron los siguientes escenarios operativos:
+Durante las pruebas experimentales sobre la tarjeta Zybo Z7 se verificaron los siguientes escenarios operativos:
 
 | Caso de Prueba | Condición Física | Respuesta en PL (Hardware) | Respuesta en PS (Terminal Vitis) |
 | :--- | :--- | :--- | :--- |
@@ -109,95 +128,6 @@ Durante las pruebas experimentales sobre la Zybo Z7 se verificaron los siguiente
 3. **Simulación de Etapa 2:** La etapa de pesado se modela mediante conmutación por pulsador e indicación RGB, quedando preparada la interfaz de telemetría para integrar una celda de carga en futuras versiones.
 
 ### Conclusiones
-- La división de tareas entre la **PL (Verilog)** y el **PS (ARM Cortex-A9)** permitió garantizar tiempos de respuesta deterministas para la generación de PWM y la detección de atascos ($0.4\text{ s}$), delegando al software el almacenamiento histórico en RAM y la interfaz de usuario sin comprometer el control en tiempo real.
-- La integración de sensores de presencia (`HC-SR04`) y realimentación de giro (`Hall`) elimina la operación a ciegas de las despulpadoras tradicionales, reduciendo el riesgo de daño mecánico y mejorando la trazabilidad del proceso de beneficio del café.
-## 4. Detalles técnicos de implementación
-
-### Señales principales del sistema (Puertos de los Módulos en Vivado)
-
-A continuación se detallan los puertos de entrada y salida configurados en la lógica programable (PL) para la interconexión de cada bloque funcional:
-
-| Módulo / Bloque | Señal en Vivado | Tipo | Descripción |
-| :--- | :--- | :--- | :--- |
-| **Globales del Sistema** | `clk` | Input | Reloj principal de la Zybo-Z7 dedicado a la sincronización de los bloques secuenciales. |
-| | `rst` | Input | Reset global del sistema para inicializar las máquinas de estado y contadores. |
-| | `btn_emergencia` | Input | Pulsador físico de paro total; inhabilita las salidas de potencia inmediatamente. |
-| **1. Sensor Ultrasónico** | `echo` | Input | Entrada del pulso proveniente del HC-SR04 para medir el tiempo de retorno. |
-| | `trigger` | Output | Pulso de salida de 10µs generado por la FPGA para iniciar la ráfaga del ultrasónico. |
-| **2. Control de Estados (LEDs)** | `led_azul` | Output | Salida digital activa permanente para indicar sistema energizado (independiente de la lógica). |
-| | `led_rojo` | Output | Indicador de estado inicial / reposo (sin detección de grano y motores apagados). |
-| | `led_amarillo` | Output | Indicador de condición asíncrona (operación aislada de un solo periférico). |
-| | `led_verde` | Output | Indicador de estado de operación nominal síncrona (sistema despulpando con flujo). |
-| **3. Modulación PWM** | `pwm_out` | Output | Señal PWM con ciclo de trabajo variable enviada al pin de habilitación del driver L298N. |
-| | `motor_dir` | Output | Bits de control de sentido de giro enviados hacia las entradas lógicas del puente H. |
-| **4. Sensor de Efecto Hall**| `hall_signal` | Input | Entrada digital que recibe los flancos generados por el paso del imán en el eje del tambor. |
-| **5. Display 7 Segmentos**| `anodos[2:0]` | Output | Bus de control para la multiplexación secuencial de los 3 dígitos del display. |
-| | `catodos[6:0]` | Output | Bus de 7 bits para el encendido de los segmentos (A-G) que forman el valor numérico de las RPM. |
-
----
-### Manejo de reloj y reset
-
-A diferencia de arquitecturas basadas en SoC que dependen del sistema de procesamiento (PS), este diseño se implementó exclusivamente en la lógica programable (PL) de la FPGA. 
-
-* **Reloj del Sistema (`clk`):** Se utiliza el reloj maestro de hardware provisto por el oscilador de cristal externo de la tarjeta Zybo-Z7, el cual opera a una frecuencia nativa de **125 MHz**. Esta señal de reloj ingresa directamente a través del pin correspondiente en el archivo de restricciones (`.xdc`) y se distribuye de forma síncrona a los árboles de reloj de los 5 bloques lógicos en Verilog, asegurando que los contadores del ultrasonido, el divisor del PWM y el cálculo de RPM compartan la misma base temporal.
-* **Señal de Reset (`rst`):** El sistema no emplea el bloque IP *Processor System Reset* de Xilinx. En su lugar, se diseñó una lógica de inicialización síncrona conectada a uno de los pulsadores físicos de la placa. Al activarse la señal `rst`, todos los registros internos, máquinas de estado finitas (FSM) y acumuladores de flancos del sensor Hall se restablecen a sus condiciones iniciales de forma segura, garantizando una puesta en marcha ordenada y libre de estados indeterminados.
-
----
-### Métricas de utilización de recursos en la FPGA
-
-Para verificar la viabilidad técnica del diseño implementado de forma exclusiva en la lógica programable (PL), se extrajeron las métricas de síntesis e implementación sobre el chip Zynq-7000 (xc7z010clg400-1) de la Zybo-Z7:
-
-![Configuración del Proyecto](archivos-maquinad/metrica1.png)
-
-![Resumen de Síntesis e Implementación](archivos-maquinad/metrica2.png)
-
-![Gráfica de Utilización de Recursos](archivos-maquinad/metrica3.png)
-
-Como se observa en el reporte de hardware, el sistema automatizado de la máquina despulpadora es altamente eficiente, requiriendo un porcentaje mínimo de los recursos lógicos disponibles en la oblea:
-* **LUT (Look-Up Tables):** 3% de utilización.
-* **FF (Flip-Flops):** 1% de utilización.
-* **IO (Pines de Entrada/Salida):** 22% de ocupación, correspondiente al mapeo físico de los periféricos (sensores, puente H, display de 7 segmentos y LEDs de estado).
-* **BUFG (Global Buffers):** 3% empleados para la distribución síncrona del árbol de reloj maestro.
-  
-## 5. Análisis de resultados y limitaciones
-
-### 5.1. Validación del Hardware e Integración en la PL
-El primer hito crítico alcanzado en el desarrollo del sistema fue la correcta compilación de la descripción de hardware en Vivado 2025.1 para la tarjeta Zybo Z7-10 (chip xc7z010clg400-1). Las etapas de *Synthesis* e *Implementation* finalizaron con éxito. Como se observa en la esquina superior derecha de la interfaz, el estado reporta `write_bitstream Complete`, lo que confirma la generación correcta del archivo binario de configuración de la FPGA.
-
-![Confirmación de Bitstream Exitoso](./archivos-maquinad/3compl.png)
-
-#### Datos Técnicos de Utilización de Recursos:
-De acuerdo con los reportes de post-implementación obtenidos de las lecturas físicas de la herramienta, el diseño modular en Verilog optimiza drásticamente el espacio en el silicio:
-* **LUT (Look-Up Tables):** 3% de uso.
-* **FF (Flip-Flops):** 1% de uso.
-* **IO (Pines de Entrada/Salida):** 22% de uso (correspondiente al mapeo de los puertos Pmod JC, JD y JE).
-* **BUFG (Búferes de Reloj Global):** 3% de uso.
-* **Potencia Total Estimada (Total On-Chip Power):** 0.1 W, manteniendo una temperatura de unión segura de 26.2 °C.
-
-Estos números demuestran la viabilidad del hardware implementado, garantizando que el árbol de distribución de reloj síncrono cumple con las restricciones temporales requeridas (Worst Negative Slack de 2.998 ns, con cero fallas de temporización), eliminando cualquier riesgo de metaestabilidad en los periféricos.
-
----
-
-### 5.2. Limitación Tecnológica: Falla en la Exportación hacia Vitis (`.xsa`)
-A pesar de contar con un Bitstream completamente funcional y validado en la lógica programable (PL), el proyecto encontró un bloqueo en la etapa de co-diseño al intentar exportar la plataforma de hardware para el desarrollo de software en Vitis.
-
-Al ejecutar el asistente de exportación (*Export Hardware Platform*), el entorno Vivado interrumpió el process arrojando una advertencia crítica (*Critical Warning*) que impidió la finalización del archivo contenedor:
-
-![Error Crítico de Exportación de Hardware .xsa](./archivos-maquinad/errorxsa.png)
-
-#### Diagnóstico Técnico del Error:
-La consola arrojó el mensaje de fallo específico:
-> `[Project 1-1924] Failed to write hardware handoff data into Hardware Platform.`
-
-Este error ocurre debido a un conflicto interno en los scripts de automatización de Vivado 2025.1 al intentar empaquetar los metadatos de inicialización de la arquitectura (Hardware Handoff). Al no poder escribir los archivos de configuración correspondientes al mapa de registros de los bloques Verilog creados, la herramienta aborta la creación del archivo .xsa.
-
-Como consecuencia directa, el entorno Vitis queda incomunicado y no puede reconocer la base de hardware. Esto bloqueó el desarrollo de las capas superiores de software en C/C++ para tareas de telemetría avanzada, forzando al sistema a operar bajo la estructura de control síncrona e independiente sintetizada en la FPGA.
-
-## 6. Conclusiones
-
-* **Evaluación de Tecnologías en el Proyecto:** El desarrollo del sistema permitió contrastar dos enfoques tecnológicos distintos: por un lado, la plataforma FPGA (Zybo Z7), la cual presentó limitaciones críticas en la etapa de co-diseño que impidieron su despliegue final a través de Vitis; por otro lado, la plataforma Arduino, la cual funcionó de manera inmediata, permitiendo validar la lógica de control y la lectura de los periféricos de forma práctica.
-* **Eficiencia en Control y Datos:** A pesar de las dificultades de software, se demostró que si un sistema industrial requiere alta eficiencia en el procesamiento de datos y un determinismo estricto en el lazo de control, la FPGA es significativamente más útil y robusta que Arduino, ya que ejecuta las tareas directamente en hardware cableado sin la latencia ni los retardos de un sistema operativo o un ciclo de código secuencial.
-* **Procesamiento en Paralelo Real:** La arquitectura diseñada en Verilog evidenció la capacidad de las FPGAs para ejecutar múltiples periféricos (lectura de ultrasonido, cálculo de RPM por Hall, control PWM y multiplexación del display) en paralelo y de forma síncrona. Esto elimina los cuellos de botella por tiempo de ejecución que sufren los microcontroladores mononúcleo como Arduino al saturarse con múltiples interrupciones.
-* **Impacto del Entorno de Desarrollo (Toolchain):** El proyecto dejó como aprendizaje que el éxito en sistemas embebidos modernos (SoC) depende tanto de la correcta descripción del hardware como de la estabilidad de las herramientas de software del fabricante. Los errores de empaquetado de metadatos (`.xsa`) demuestran que las barreras de software pueden inhabilitar componentes de hardware perfectamente funcionales, haciendo indispensable el dominio de las fases de integración y handoff técnico.
-
-## 7. Integración y funcionamiento
+- **Sinergia Hardware-Software (PL + PS):** La división de tareas entre la lógica programable en Verilog y el procesador ARM Cortex-A9 permitió garantizar tiempos de respuesta deterministas para la generación de PWM y la detección de atascos ($0.4\text{ s}$), delegando al software el almacenamiento histórico en RAM y la interfaz de usuario sin comprometer el control en tiempo real.
+- **Procesamiento en Paralelo Real:** La arquitectura diseñada en Verilog demostró la capacidad de la FPGA para ejecutar múltiples tareas de forma simultánea y síncrona (medición ultrasónica, lectura de sensores Hall, control PWM y comunicación serial con el display TM1637), eliminando los cuellos de botella por interrupciones propios de los microcontroladores tradicionales.
+- **Impacto en la Tecnificación del Proceso:** La integración de sensores de presencia (`HC-SR04`) y realimentación de giro (`Hall`) elimina la operación empírica de las despulpadoras convencionales, reduciendo el riesgo de daño mecánico por atascos y mejorando la trazabilidad operativa durante el beneficio del café.
