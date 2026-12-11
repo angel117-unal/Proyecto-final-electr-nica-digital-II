@@ -3,7 +3,7 @@
 - **Integrante:** Ángel Alirio Rivera Amortegui
 - **Asignatura:** Electrónica Digital II — Laboratorio 2026-2
 - **Plataforma:** Digilent Zybo Z7 (SoC Zynq-7000 — `xc7z010clg400-1`)
-- **Video de funcionamiento:** [Ver demostración completa del sistema (PL + PS)](AQUÍ_PEGA_EL_ENLACE_DE_TU_VIDEO)
+- **Videos de funcionamiento:** [Ver demostración completa del sistema (Parte 1 y Parte 2 — Google Drive)](https://drive.google.com/drive/folders/1faCpXf_z-zZWfywJsj8hXSeVZ_u5j2A_?usp=drive_link)
 
 ---
 
