@@ -114,7 +114,16 @@ De acuerdo con el reporte de post-implementación en Vivado 2025.1 para el chip 
 En la distribución física sobre la oblea (*Floorplan*), se observa el bloque duro del procesador ARM (en naranja) acoplado a las celdas lógicas configurables de la PL (en cian), sin violaciones de temporización:
 
 ![Distribución física en la oblea FPGA](UtilizacionFPGA.png)
+### Repositorio de Archivos Fuente e Implementación
 
+Para facilitar la revisión y reproducción del diseño en Vivado y Vitis, los archivos del proyecto se encuentran disponibles directamente en este repositorio:
+
+| Archivo | Categoría | Descripción Técnica |
+| :--- | :--- | :--- |
+| [`test_hc.v`](test_hc.v) | Código Fuente (PL) | Módulo principal en Verilog con control PWM, HC-SR04, Watchdog Hall y FSM TM1637. |
+| [`main.c`](main.c) | Código Fuente (PS) | Aplicación en C (Vitis) para muestreo Nyquist, registro en RAM y consola UART. |
+| [`pines_maq.xdc`](pines_maq.xdc) | Implementación | Archivo de restricciones físicas y asignación de pines Pmod (JC, JD, JE) y reloj. |
+| [`logica_1_wrapper.xsa`](logica_1_wrapper.xsa) | Implementación | Plataforma de hardware exportada desde Vivado para la integración con Vitis. |
 ---
 
 ## 4. Casos de prueba y resultados
