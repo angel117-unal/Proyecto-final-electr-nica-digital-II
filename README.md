@@ -86,8 +86,6 @@ El procesador ARM se comunica con la FPGA mediante el bloque IP **`AXI GPIO`** e
 - **Canal 2 (Salida 1 bit — `ps_paro_in`):** Permite detener de emergencia la Etapa 1 directamente desde la consola serial UART.
 - **Gestión en Memoria RAM y Consola UART:** Almacena hasta $500$ muestras (`RegistroDespulpado`) con marca de tiempo, distancia, RPM y tiempo acumulado en operación nominal (LED Verde), habilitando los comandos interactivos `[H]` (Reporte histórico), `[N]` (Gráfica de muestreo Nyquist), `[P]` (Paro remoto) y `[C]` (Reinicio de registros).
 
-![Diagrama de flujo del sistema](archivos-maquinad/diagramaf.png)
-
 ---
 
 ## 4. Casos de prueba y resultados
