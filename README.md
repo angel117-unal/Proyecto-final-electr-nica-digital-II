@@ -98,9 +98,9 @@ El procesador ARM se comunica con la FPGA mediante el bloque IP **`AXI GPIO`** e
 
 ![Diagrama de flujo del sistema PL y PS](diagramaf.jpeg)
 
-### Máquina de Estados Finitos (FSM) y Carta ASM (PL)
+### Diagrama de Bloques Hardware/Software, FSM y Carta ASM (PL + PS)
 
-Para formalizar el comportamiento secuencial y combinacional del módulo `test_hc` a $125\text{ MHz}$, se presentan el diagrama de estados (FSM) y la carta algorítmica (ASM) con las condiciones exactas de transición y salidas de control:
+Para ilustrar la integración completa entre el sistema de procesamiento ARM (`ZYNQ7 Processing System`), la interfaz `AXI GPIO` y el bloque lógico personalizado `test_hc` a $125\text{ MHz}$, se presentan el diagrama de bloques implementado en Vivado IP Integrator, el diagrama de estados (FSM) y la carta algorítmica (ASM) con las condiciones exactas de transición y salidas de control:
 
 ![Diagrama de bloques Zynq PL + PS en Vivado](diagrama_bloques.png)
 
