@@ -46,7 +46,7 @@ Para cumplir con los requisitos técnicos del sistema y las restricciones de dis
 1. **Driver Puente H (`L298N`) y Motorreductores DC (Pmod JD1–JD4, JD9–JD10):** Accionan los motores A y B en sentidos opuestos mediante dos señales **PWM sincronizadas a $1\text{ kHz}$ con ciclo de trabajo del $60\%$**.
 2. **Display 7 Segmentos de 4 Dígitos (`TM1637` — Pmod JE1/JE2):** Visualiza en tiempo real la velocidad del tambor despulpador en RPM (`0000` a `9999`) mediante comunicación serial síncrona de 2 hilos (`CLK` y `DIO`).
 
-![Periféricos principales de entrada y salida](perf.jpg)
+![Periféricos principales de entrada y salida](perf.jpeg)
 
 ### Elementos Auxiliares (Diagnóstico y Control Manual)
 - **Semáforo LED de Estado (Pmod JC3, JC4, JC7):**
@@ -96,7 +96,7 @@ El procesador ARM se comunica con la FPGA mediante el bloque IP **`AXI GPIO`** e
 - **Canal 2 (Salida 1 bit — `ps_paro_in`):** Permite detener de emergencia la Etapa 1 directamente desde la consola serial UART.
 - **Gestión en Memoria RAM y Consola UART:** Almacena hasta $500$ muestras (`RegistroDespulpado`) con marca de tiempo, distancia, RPM y tiempo acumulado en operación nominal (LED Verde), habilitando los comandos interactivos `[H]` (Reporte histórico), `[N]` (Gráfica de muestreo Nyquist), `[P]` (Paro remoto) y `[C]` (Reinicio de registros).
 
-![Diagrama de flujo del sistema PL y PS](diagramaf.png)
+![Diagrama de flujo del sistema PL y PS](diagramaf.jpeg)
 
 ### C. Utilización de Recursos en Hardware (Vivado)
 De acuerdo con el reporte de post-implementación en Vivado 2025.1 para el chip Zynq-7000 (`xc7z010clg400-1`), el sistema completo —integrando el módulo `test_hc`, el bloque `ZYNQ7 Processing System` y la interconexión `AXI GPIO`— presenta un consumo eficiente de recursos lógicos y finaliza con generación exitosa del bitstream (`write_bitstream Complete`):
