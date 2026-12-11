@@ -98,6 +98,14 @@ El procesador ARM se comunica con la FPGA mediante el bloque IP **`AXI GPIO`** e
 
 ![Diagrama de flujo del sistema PL y PS](diagramaf.jpeg)
 
+### Máquina de Estados Finitos (FSM) y Carta ASM (PL)
+
+Para formalizar el comportamiento secuencial y combinacional del módulo `test_hc` a $125\text{ MHz}$, se presentan el diagrama de estados (FSM) y la carta algorítmica (ASM) con las condiciones exactas de transición y salidas de control:
+
+![Diagrama FSM del control operativo](diagrama_fsm.jpeg)
+
+![Carta ASM del control principal en PL](carta_asm.jpeg)
+
 ### C. Utilización de Recursos en Hardware (Vivado)
 De acuerdo con el reporte de post-implementación en Vivado 2025.1 para el chip Zynq-7000 (`xc7z010clg400-1`), el sistema completo —integrando el módulo `test_hc`, el bloque `ZYNQ7 Processing System` y la interconexión `AXI GPIO`— presenta un consumo eficiente de recursos lógicos y finaliza con generación exitosa del bitstream (`write_bitstream Complete`):
 
